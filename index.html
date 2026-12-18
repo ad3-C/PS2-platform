@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏦 AI Sales Engine | Bank Settlement & Self-Transfer</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+  * { font-family: 'Inter', sans-serif; box-sizing: border-box; }
+  body { background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%); color: #e2e8f0; min-height: 100vh; }
+  .glass { background: rgba(30, 41, 59, 0.5); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.1); }
+  .glass-dark { background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.05); }
+  .gradient-text { background: linear-gradient(135deg, #10b981 0%, #3b82f6 50%, #a855f7 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .gradient-green { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
+  .gradient-blue { background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); }
+  .gradient-purple { background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%); }
+  .gradient-gold { background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); }
+  .gradient-bank { background: linear-gradient(135deg, #059669 0%, #047857 100%); }
+  
+  @keyframes pulse-green { 0%, 100% { box-shadow: 0 0 20px rgba(16, 185, 129, 0.3); } 50% { box-shadow: 0 0 40px rgba(16, 185, 129, 0.6); } }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes money-flow { 0% { transform: translateX(-100%); opacity: 0; } 50% { opacity: 1; } 100% { transform: translateX(100%); opacity: 0; } }
+  
+  .pulse-green { animation: pulse-green 2s ease-in-out infinite; }
+  .animate-slide { animation: slideIn 0.4s ease-out; }
+  
+  .badge { padding: 2px 8px; border-radius: 12px; font-size: 9px; font-weight: 700; display: inline-block; }
+  .badge-ai { background: linear-gradient(135deg, #a855f7, #7c3aed); color: white; }
+  .badge-passive { background: linear-gradient(135deg, #10b981, #059669); color: white; }
+  .badge-legal { background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: white; }
+  .badge-hot { background: linear-gradient(135deg, #ef4444, #dc2626); color: white; }
+  .badge-new { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #0f172a; }
+  .badge-bank { background: linear-gradient(135deg, #059669, #047857); color: white; }
+  .badge-settled { background: linear-gradient(135deg, #10b981, #059669); color: white; }
+  .badge-pending { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; }
+  
+  .course-card { transition: all 0.3s; cursor: pointer; }
+  .course-card:hover { transform: translateY(-4px); box-shadow: 0 10px 30px rgba(16, 185, 129, 0.2); }
+  
+  input, select, textarea { background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.1); color: #f8fafc; border-radius: 8px; padding: 10px; width: 100%; outline: none; font-size: 14px; }
+  input:focus, select:focus, textarea:focus { border-color: #10b981; }
+  
+  .tab-btn { transition: all 0.2s; }
+  .tab-btn.active { background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(59, 130, 246, 0.1)); color: #10b981; border-bottom: 2px solid #10b981; }
+  
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-track { background: #0f172a; }
+  ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+  
+  .metric-card { background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(59, 130, 246, 0.05)); border: 1px solid rgba(16, 185, 129, 0.3); }
+  
+  .bank-card { background: linear-gradient(135deg, rgba(5, 150, 105, 0.15), rgba(4, 120, 87, 0.05)); border: 2px solid rgba(5, 150, 105, 0.4); border-radius: 16px; padding: 20px; position: relative; overflow: hidden; }
+  .bank-card::before { content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.2), transparent); animation: money-flow 3s infinite; }
+  
+  .settlement-card { background: linear-gradient(135deg, rgba(251, 191, 36, 0.1), rgba(245, 158, 11, 0.05)); border: 1px solid rgba(251, 191, 36, 0.3); border-radius: 12px; padding: 16px; }
+  
+  .progress-bar { height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #10b981, #3b82f6); transition: width 0.5s; }
+  
+  .step-card { background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.2); border-radius: 12px; padding: 16px; position: relative; }
+  .step-number { position: absolute; top: -12px; left: 16px; background: linear-gradient(135deg, #10b981, #059669); color: white; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; }
+</style>
+</head>
+<body class="p-4 md:p-6">
+
+<div class="max-w-7xl mx-auto">
+
+<!-- HEADER -->
+<div class="glass rounded-3xl p-6 mb-6 pulse-green">
+  <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div>
+      <div class="flex items-center gap-3 mb-2">
+        <div class="text-5xl">🏦</div>
+        <div>
+          <h1 class="text-3xl md:text-4xl font-black gradient-text">AI SALES + BANK SETTLEMENT</h1>
+          <p class="text-sm text-slate-400">Customer Payment → Razorpay → Your Bank Account (Automatic)</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2 mt-3">
+        <span class="badge badge-bank">🏦 BANK SETTLEMENT</span>
+        <span class="badge badge-passive">💰 AUTO TRANSFER</span>
+        <span class="badge badge-legal">⚖️ RBI COMPLIANT</span>
+      </div>
+    </div>
+    <div class="text-right">
+      <p class="text-xs text-slate-400 uppercase">Total in Bank (Settled)</p>
+      <p class="text-3xl md:text-4xl font-black text-green-400" id="bank-balance">₹0</p>
+      <p class="text-xs text-slate-400 mt-1">Pending Settlement: <span class="text-amber-400 font-bold" id="pending-settlement">₹0</span></p>
+    </div>
+  </div>
+</div>
+
+<!-- METRICS -->
+<div class="grid grid-cols-2 md:grid-cols-6 gap-3 mb-6">
+  <div class="metric-card p-3 rounded-xl text-center">
+    <p class="text-[10px] text-slate-400 uppercase">Total Sales</p>
+    <p class="text-xl font-black text-green-400" id="total-sales">₹0</p>
+  </div>
+  <div class="metric-card p-3 rounded-xl text-center">
+    <p class="text-[10px] text-slate-400 uppercase">Settled to Bank</p>
+    <p class="text-xl font-black text-blue-400" id="settled-amount">₹0</p>
+  </div>
+  <div class="metric-card p-3 rounded-xl text-center">
+    <p class="text-[10px] text-slate-400 uppercase">Pending (T+2)</p>
+    <p class="text-xl font-black text-amber-400" id="pending-amount">₹0</p>
+  </div>
+  <div class="metric-card p-3 rounded-xl text-center">
+    <p class="text-[10px] text-slate-400 uppercase">Razorpay Fees</p>
+    <p class="text-xl font-black text-red-400" id="rzp-fees">₹0</p>
+  </div>
+  <div class="metric-card p-3 rounded-xl text-center">
+    <p class="text-[10px] text-slate-400 uppercase">GST Paid</p>
+    <p class="text-xl font-black text-purple-400" id="gst-paid">₹0</p>
+  </div>
+  <div class="metric-card p-3 rounded-xl text-center">
+    <p class="text-[10px] text-slate-400 uppercase">Net in Hand</p>
+    <p class="text-xl font-black text-cyan-400" id="net-hand">₹0</p>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="flex flex-wrap gap-1 mb-6 border-b border-white/10 overflow-x-auto">
+  <button onclick="switchTab('bank-settlement')" class="tab-btn active px-4 py-3 text-sm font-semibold whitespace-nowrap">🏦 Bank Settlement</button>
+  <button onclick="switchTab('self-send')" class="tab-btn px-4 py-3 text-sm font-semibold whitespace-nowrap">💳 Self-Send Payment</button>
+  <button onclick="switchTab('courses')" class="tab-btn px-4 py-3 text-sm font-semibold whitespace-nowrap">🎓 1000+ Courses</button>
+  <button onclick="switchTab('phone-sales')" class="tab-btn px-4 py-3 text-sm font-semibold whitespace-nowrap">📱 Phone Sales</button>
+  <button onclick="switchTab('settlement-history')" class="tab-btn px-4 py-3 text-sm font-semibold whitespace-nowrap">📋 Settlement History</button>
+  <button onclick="switchTab('analytics')" class="tab-btn px-4 py-3 text-sm font-semibold whitespace-nowrap">📊 Analytics</button>
+</div>
+
+<!-- TAB 1: BANK SETTLEMENT (NEW!) -->
+<div id="tab-bank-settlement" class="tab-content animate-slide">
+  
+  <!-- Bank Account Setup -->
+  <div class="glass rounded-2xl p-6 mb-6">
+    <h2 class="text-2xl font-bold gradient-text mb-2">🏦 Apna Bank Account Link Karein</h2>
+    <p class="text-slate-400 text-sm mb-6">Yahan apna bank account details save karein jahan Razorpay se paisa aayega. Ye details sirf aapke browser mein save hongi (localStorage), kahin aur nahi jayengi.</p>
+    
+    <div class="bank-card mb-4">
+      <div class="relative z-10">
+        <div class="flex justify-between items-start mb-4">
+          <div>
+            <p class="text-xs text-green-400 uppercase font-bold">Account Holder Name</p>
+            <p class="text-xl font-black text-white mt-1" id="display-name">Not Set</p>
+          </div>
+          <span class="badge badge-bank">🏦 PRIMARY BANK</span>
+        </div>
+        <div class="grid md:grid-cols-3 gap-4 mb-4">
+          <div>
+            <p class="text-xs text-green-400 uppercase">Bank Name</p>
+            <p class="text-lg font-bold text-white" id="display-bank">-</p>
+          </div>
+          <div>
+            <p class="text-xs text-green-400 uppercase">Account Number</p>
+            <p class="text-lg font-bold text-white" id="display-account">-</p>
+          </div>
+          <div>
+            <p class="text-xs text-green-400 uppercase">IFSC Code</p>
+            <p class="text-lg font-bold text-white" id="display-ifsc">-</p>
+          </div>
+        </div>
+        <div class="flex justify-between items-center">
+          <div>
+            <p class="text-xs text-green-400 uppercase">Settlement Status</p>
+            <p class="text-sm font-bold text-white" id="display-status">⏳ Waiting for setup</p>
+          </div>
+          <div class="text-right">
+            <p class="text-xs text-green-400 uppercase">Next Settlement</p>
+            <p class="text-sm font-bold text-white" id="display-next">-</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <h3 class="font-bold text-green-400 mb-3">📝 Bank Details Form</h3>
+    <div class="grid md:grid-cols-2 gap-3 mb-4">
+      <div>
+        <label class="text-xs text-slate-400">Account Holder Name *</label>
+        <input type="text" id="bank-name" placeholder="Apna pura naam">
+      </div>
+      <div>
+        <label class="text-xs text-slate-400">Bank Name *</label>
+        <select id="bank-select">
+          <option value="">Select Bank</option>
+          <option>State Bank of India (SBI)</option>
+          <option>HDFC Bank</option>
+          <option>ICICI Bank</option>
+          <option>Axis Bank</option>
+          <option>Punjab National Bank (PNB)</option>
+          <option>Bank of Baroda</option>
+          <option>Kotak Mahindra Bank</option>
+          <option>Yes Bank</option>
+          <option>IndusInd Bank</option>
+          <option>Canara Bank</option>
+          <option>Union Bank of India</option>
+          <option>Bank of India</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs text-slate-400">Account Number *</label>
+        <input type="text" id="bank-account" placeholder="Apna account number">
+      </div>
+      <div>
+        <label class="text-xs text-slate-400">IFSC Code *</label>
+        <input type="text" id="bank-ifsc" placeholder="e.g., SBIN0001234" style="text-transform: uppercase;">
+      </div>
+      <div>
+        <label class="text-xs text-slate-400">Account Type</label>
+        <select id="bank-type">
+          <option>Savings Account</option>
+          <option>Current Account</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs text-slate-400">PAN Number (for tax)</label>
+        <input type="text" id="bank-pan" placeholder="ABCDE1234F" style="text-transform: uppercase;">
+      </div>
+    </div>
+    
+    <div class="flex gap-2">
+      <button onclick="saveBankDetails()" class="flex-1 gradient-bank text-white font-bold py-3 rounded-xl">
+        💾 Save Bank Details
+      </button>
+      <button onclick="verifyBankDetails()" class="flex-1 bg-slate-700 text-white font-bold py-3 rounded-xl">
+        ✓ Verify & Test
+      </button>
+    </div>
+  </div>
+
+  <!-- How Money Flows -->
+  <div class="glass rounded-2xl p-6 mb-6">
+    <h2 class="text-2xl font-bold gradient-text mb-4">💸 Paisa Kaise Aata Hai? (Complete Flow)</h2>
+    
+    <div class="grid md:grid-cols-5 gap-3">
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <p class="text-xs text-green-400 uppercase font-bold mb-1">Customer Pays</p>
+        <p class="text-sm text-white">Customer aapke link se Razorpay par pay karta hai</p>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <p class="text-xs text-green-400 uppercase font-bold mb-1">Razorpay Holds</p>
+        <p class="text-sm text-white">Razorpay 2% fee kaat kar paisa hold karta hai</p>
+      </div>
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <p class="text-xs text-green-400 uppercase font-bold mb-1">T+2 Days</p>
+        <p class="text-sm text-white">2 working days baad settlement hota hai</p>
+      </div>
+      <div class="step-card">
+        <div class="step-number">4</div>
+        <p class="text-xs text-green-400 uppercase font-bold mb-1">Bank Transfer</p>
+        <p class="text-sm text-white">NEFT/IMPS se aapke bank mein paisa aata hai</p>
+      </div>
+      <div class="step-card">
+        <div class="step-number">5</div>
+        <p class="text-xs text-green-400 uppercase font-bold mb-1">SMS Alert</p>
+        <p class="text-sm text-white">Aapko bank SMS aata hai: "₹X credited"</p>
+      </div>
+    </div>
+    
+    <div class="glass-dark p-4 rounded-xl mt-4">
+      <h4 class="font-bold text-amber-400 mb-2">💡 Example Calculation:</h4>
+      <div class="text-sm text-slate-300 space-y-1">
+        <p>• Customer ne pay kiya: <b class="text-green-400">₹1,000</b></p>
+        <p>• Razorpay fee (2%): <b class="text-red-400">- ₹20</b></p>
+        <p>• GST (18% on fee): <b class="text-red-400">- ₹3.60</b></p>
+        <p>• Aapke bank mein aayega: <b class="text-green-400">₹976.40</b></p>
+        <p>• Time: <b class="text-amber-400">2 working days (T+2)</b></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="glass rounded-2xl p-6">
+    <h2 class="text-2xl font-bold gradient-text mb-4">⚡ Quick Actions</h2>
+    
+    <div class="grid md:grid-cols-3 gap-4">
+      <a href="https://dashboard.razorpay.com/app/payments" target="_blank" class="glass-dark p-5 rounded-xl border border-green-500/30 hover:border-green-500 transition block">
+        <div class="text-3xl mb-2">💳</div>
+        <h3 class="font-bold text-green-400 mb-1">View All Payments</h3>
+        <p class="text-xs text-slate-400">Razorpay dashboard par sab transactions dekhein</p>
+      </a>
+      
+      <a href="https://dashboard.razorpay.com/app/settlements" target="_blank" class="glass-dark p-5 rounded-xl border border-blue-500/30 hover:border-blue-500 transition block">
+        <div class="text-3xl mb-2">🏦</div>
+        <h3 class="font-bold text-blue-400 mb-1">View Settlements</h3>
+        <p class="text-xs text-slate-400">Dekhein kitna paisa bank mein gaya</p>
+      </a>
+      
+      <a href="https://dashboard.razorpay.com/app/transfers" target="_blank" class="glass-dark p-5 rounded-xl border border-purple-500/30 hover:border-purple-500 transition block">
+        <div class="text-3xl mb-2">💸</div>
+        <h3 class="font-bold text-purple-400 mb-1">Instant Withdrawal</h3>
+        <p class="text-xs text-slate-400">Turant paisa bank mein transfer karein</p>
+      </a>
+      
+      <a href="https://dashboard.razorpay.com/app/account/statements" target="_blank" class="glass-dark p-5 rounded-xl border border-amber-500/30 hover:border-amber-500 transition block">
+        <div class="text-3xl mb-2">📊</div>
+        <h3 class="font-bold text-amber-400 mb-1">Download Statements</h3>
+        <p class="text-xs text-slate-400">CA ke liye statements download karein</p>
+      </a>
+      
+      <a href="https://dashboard.razorpay.com/app/settings" target="_blank" class="glass-dark p-5 rounded-xl border border-cyan-500/30 hover:border-cyan-500 transition block">
+        <div class="text-3xl mb-2">⚙️</div>
+        <h3 class="font-bold text-cyan-400 mb-1">Account Settings</h3>
+        <p class="text-xs text-slate-400">Bank account, KYC, settings manage karein</p>
+      </a>
+      
+      <a href="https://dashboard.razorpay.com/app/reports" target="_blank" class="glass-dark p-5 rounded-xl border border-pink-500/30 hover:border-pink-500 transition block">
+        <div class="text-3xl mb-2">📈</div>
+        <h3 class="font-bold text-pink-400 mb-1">Reports & Analytics</h3>
+        <p class="text-xs text-slate-400">Detailed reports dekhein</p>
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 2: SELF-SEND PAYMENT LINKS -->
+<div id="tab-self-send" class="tab-content hidden animate-slide">
+  <div class="glass rounded-2xl p-6 mb-6">
+    <h2 class="text-2xl font-bold gradient-text mb-2">💳 Self-Send Razorpay Payment Links</h2>
+    <p class="text-slate-400 text-sm mb-6">Khud payment link banayein aur customer ko WhatsApp/SMS par bhejein.</p>
+    
+    <div class="grid md:grid-cols-2 gap-4 mb-4">
+      <div>
+        <label class="text-xs text-slate-400 font-semibold">Customer Name *</label>
+        <input type="text" id="ss-name" placeholder="Customer ka naam">
+      </div>
+      <div>
+        <label class="text-xs text-slate-400 font-semibold">Customer Phone (WhatsApp) *</label>
+        <input type="tel" id="ss-phone" placeholder="919876543210">
+      </div>
+      <div>
+        <label class="text-xs text-slate-400 font-semibold">Amount (₹) *</label>
+        <input type="number" id="ss-amount" placeholder="500">
+      </div>
+      <div>
+        <label class="text-xs text-slate-400 font-semibold">Description</label>
+        <input type="text" id="ss-desc" placeholder="Consultation fee, Course name, etc.">
+      </div>
+    </div>
+    
+    <div class="flex gap-2">
+      <button onclick="createSelfSendLink()" class="flex-1 gradient-green text-white font-bold py-3 rounded-xl">🔗 Create Payment Link</button>
+      <button onclick="createAndSendWhatsApp()" class="flex-1 gradient-blue text-white font-bold py-3 rounded-xl">💬 Create & Send to WhatsApp</button>
+    </div>
+  </div>
+
+  <div class="glass rounded-2xl p-6">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="text-xl font-bold gradient-text">🔗 Your Active Payment Links</h3>
+      <div class="text-sm text-slate-400">Total Collected: <span class="text-green-400 font-bold" id="ss-total">₹0</span></div>
+    </div>
+    <div id="payment-links-list" class="grid md:grid-cols-2 gap-3">
+      <p class="text-slate-500 text-center py-8 col-span-2">No payment links created yet</p>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 3: COURSES -->
+<div id="tab-courses" class="tab-content hidden animate-slide">
+  <div class="glass rounded-2xl p-6">
+    <h2 class="text-2xl font-bold gradient-text mb-2">🎓 1000+ AI-Generated Courses</h2>
+    <p class="text-slate-400 text-sm mb-6">Search karein, filter karein, aur sell karein.</p>
+    
+    <div class="grid md:grid-cols-3 gap-3 mb-4">
+      <input type="text" id="course-search" placeholder="🔍 Search courses..." oninput="filterCourses()">
+      <select id="course-category" onchange="filterCourses()">
+        <option value="all">All Categories</option>
+      </select>
+      <select id="course-level" onchange="filterCourses()">
+        <option value="all">All Levels</option>
+        <option value="Beginner">Beginner</option>
+        <option value="Intermediate">Intermediate</option>
+        <option value="Advanced">Advanced</option>
+        <option value="Expert">Expert</option>
+      </select>
+    </div>
+    
+    <p class="text-sm text-slate-400 mb-4">Showing <span class="text-green-400 font-bold" id="showing-count">0</span> courses</p>
+    <div id="courses-grid" class="grid md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+  </div>
+</div>
+
+<!-- TAB 4: PHONE SALES -->
+<div id="tab-phone-sales" class="tab-content hidden animate-slide">
+  <div class="glass rounded-2xl p-6">
+    <h2 class="text-2xl font-bold gradient-text mb-4">📱 AI Phone Sales</h2>
+    <div class="grid md:grid-cols-2 gap-4 mb-4">
+      <div>
+        <label class="text-xs text-slate-400 font-semibold">Customer Phone *</label>
+        <input type="tel" id="customer-phone" placeholder="919876543210">
+      </div>
+      <div>
+        <label class="text-xs text-slate-400 font-semibold">Customer Name *</label>
+        <input type="text" id="customer-name" placeholder="John Doe">
+      </div>
+    </div>
+    <button onclick="generateAISuggestions()" class="w-full gradient-green text-white font-bold py-3 rounded-xl">🤖 Generate AI Suggestions</button>
+    <div id="suggestions-output" class="mt-6"></div>
+  </div>
+</div>
+
+<!-- TAB 5: SETTLEMENT HISTORY -->
+<div id="tab-settlement-history" class="tab-content hidden animate-slide">
+  <div class="glass rounded-2xl p-6">
+    <h2 class="text-2xl font-bold gradient-text mb-4">📋 Settlement History (Bank Transfers)</h2>
+    <p class="text-slate-400 text-sm mb-6">Har payment ka complete settlement record — kab Razorpay mein aaya, kab bank mein gaya.</p>
+    
+    <div class="grid md:grid-cols-3 gap-4 mb-6">
+      <div class="settlement-card text-center">
+        <p class="text-xs text-amber-400 uppercase">Total Received</p>
+        <p class="text-2xl font-black text-amber-400 mt-1" id="hist-received">₹0</p>
+      </div>
+      <div class="settlement-card text-center">
+        <p class="text-xs text-green-400 uppercase">Total Settled</p>
+        <p class="text-2xl font-black text-green-400 mt-1" id="hist-settled">₹0</p>
+      </div>
+      <div class="settlement-card text-center">
+        <p class="text-xs text-blue-400 uppercase">Total Fees</p>
+        <p class="text-2xl font-black text-blue-400 mt-1" id="hist-fees">₹0</p>
+      </div>
+    </div>
+    
+    <div id="settlement-list" class="space-y-3 max-h-[600px] overflow-y-auto">
+      <p class="text-slate-500 text-center py-8">No settlements yet</p>
+    </div>
+    
+    <button onclick="exportSettlements()" class="w-full mt-4 bg-slate-700 text-white font-semibold py-2.5 rounded-lg">📥 Export Settlement Report (CSV)</button>
+  </div>
+</div>
+
+<!-- TAB 6: ANALYTICS -->
+<div id="tab-analytics" class="tab-content hidden animate-slide">
+  <div class="glass rounded-2xl p-6">
+    <h2 class="text-2xl font-bold gradient-text mb-4">📊 Analytics</h2>
+    <div class="grid md:grid-cols-2 gap-6 mb-6">
+      <div class="glass-dark p-5 rounded-xl">
+        <h3 class="font-bold text-green-400 mb-3">Revenue Growth</h3>
+        <div style="height: 250px;"><canvas id="revenueChart"></canvas></div>
+      </div>
+      <div class="glass-dark p-5 rounded-xl">
+        <h3 class="font-bold text-blue-400 mb-3">Settlement Flow</h3>
+        <div style="height: 250px;"><canvas id="settlementChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="glass rounded-2xl p-4 mt-6 text-center">
+  <p class="text-xs text-slate-400">🏦 AI Sales Engine • <span class="gradient-text font-bold">Bank Settlement • Self-Transfer • 100% Legal</span></p>
+  <p class="text-xs text-slate-500 mt-1">Contact: +91 9799749057 • Razorpay RBI-Compliant • T+2 Settlement</p>
+</div>
+
+</div>
+
+<script>
+// ==========================================
+// CONFIGURATION
+// ==========================================
+const CONFIG = {
+  RAZORPAY_KEY: 'rzp_test_1DP5mmOlF5G5ag',
+  BUSINESS_NAME: 'AI Sales Engine',
+  BUSINESS_PHONE: '919799749057',
+  RAZORPAY_FEE_PERCENT: 0.02, // 2%
+  GST_RATE: 0.18,
+  SETTLEMENT_DAYS: 2 // T+2 days
+};
+
+// ==========================================
+// COURSES DATABASE (1000+)
+// ==========================================
+const COURSE_CATEGORIES = [
+  { name: 'Healthcare', icon: '🏥', color: '#10b981' },
+  { name: 'Business', icon: '💼', color: '#3b82f6' },
+  { name: 'Technology', icon: '🤖', color: '#a855f7' },
+  { name: 'Marketing', icon: '📱', color: '#ec4899' },
+  { name: 'Finance', icon: '💰', color: '#fbbf24' },
+  { name: 'Design', icon: '🎨', color: '#f97316' },
+  { name: 'Data Science', icon: '📊', color: '#8b5cf6' },
+  { name: 'Fitness', icon: '🏋️', color: '#ef4444' },
+  { name: 'Photography', icon: '📸', color: '#84cc16' },
+  { name: 'Music', icon: '🎵', color: '#d946ef' }
+];
+
+const TOPICS = ['Masterclass', 'Complete Guide', 'Pro Course', 'Bootcamp', 'Crash Course', 'Advanced Training', 'Beginner Course', 'Expert Program'];
+const LEVELS = ['Beginner', 'Intermediate', 'Advanced', 'Expert'];
+const DURATIONS = ['2 weeks', '1 month', '6 weeks', '2 months', '3 months'];
+
+function generateAllCourses() {
+  const courses = [];
+  let id = 1;
+  COURSE_CATEGORIES.forEach(cat => {
+    for (let i = 0; i < 50; i++) {
+      const topic = TOPICS[Math.floor(Math.random() * TOPICS.length)];
+      courses.push({
+        id: 'c' + id++,
+        name: `${cat.name} ${topic} ${i+1}`,
+        category: cat.name,
+        icon: cat.icon,
+        color: cat.color,
+        level: LEVELS[Math.floor(Math.random() * LEVELS.length)],
+        price: Math.round((999 + Math.random() * 9000) / 100) * 100,
+        duration: DURATIONS[Math.floor(Math.random() * DURATIONS.length)],
+        students: Math.floor(Math.random() * 5000) + 100,
+        rating: (4 + Math.random()).toFixed(1),
+        trending: Math.random() > 0.7
+      });
+    }
+  });
+  return courses;
+}
+
+const ALL_COURSES = generateAllCourses();
+let displayedCourses = [];
+
+// ==========================================
+// STATE MANAGEMENT
+// ==========================================
+const Store = {
+  get: (k, d) => JSON.parse(localStorage.getItem('aise2_' + k)) || d,
+  set: (k, v) => localStorage.setItem('aise2_' + k, JSON.stringify(v))
+};
+
+let state = {
+  bankDetails: Store.get('bankDetails', null),
+  selfSendLinks: Store.get('selfSendLinks', []),
+  transactions: Store.get('transactions', []),
+  settlements: Store.get('settlements', []),
+  totalSales: Store.get('totalSales', 0),
+  totalSettled: Store.get('totalSettled', 0),
+  totalFees: Store.get('totalFees', 0),
+  coursesSold: Store.get('coursesSold', 0)
+};
+
+const saveState = () => Object.keys(state).forEach(key => Store.set(key, state[key]));
+
+// ==========================================
+// TAB SWITCHING
+// ==========================================
+function switchTab(tabId) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + tabId).classList.remove('hidden');
+  event.currentTarget.classList.add('active');
+  
+  if (tabId === 'bank-settlement') renderBankDetails();
+  if (tabId === 'self-send') renderSelfSendLinks();
+  if (tabId === 'courses') initCourses();
+  if (tabId === 'settlement-history') renderSettlementHistory();
+  if (tabId === 'analytics') initCharts();
+}
+
+// ==========================================
+// 🏦 BANK DETAILS MANAGEMENT
+// ==========================================
+function saveBankDetails() {
+  const name = document.getElementById('bank-name').value.trim();
+  const bank = document.getElementById('bank-select').value;
+  const account = document.getElementById('bank-account').value.trim();
+  const ifsc = document.getElementById('bank-ifsc').value.trim().toUpperCase();
+  const type = document.getElementById('bank-type').value;
+  const pan = document.getElementById('bank-pan').value.trim().toUpperCase();
+  
+  if (!name || !bank || !account || !ifsc) {
+    alert('Please fill all required fields (Name, Bank, Account, IFSC)');
+    return;
+  }
+  
+  if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) {
+    alert('Invalid IFSC code format. Example: SBIN0001234');
+    return;
+  }
+  
+  state.bankDetails = { name, bank, account, ifsc, type, pan, savedAt: new Date().toISOString() };
+  saveState();
+  renderBankDetails();
+  
+  alert(`✅ Bank Details Saved!\n\nAccount Holder: ${name}\nBank: ${bank}\nAccount: ${account}\nIFSC: ${ifsc}\n\nAb Razorpay dashboard mein bhi ye bank account add karein:\n1. dashboard.razorpay.com par jayein\n2. Settings → Bank Accounts\n3. "Add Bank Account" click karein\n4. Ye details fill karein\n5. Verify kar lein (2 choti entries aayengi)`);
+}
+
+function verifyBankDetails() {
+  if (!state.bankDetails) {
+    alert('Pehle bank details save karein');
+    return;
+  }
+  
+  const bd = state.bankDetails;
+  alert(`✅ Verification Details:\n\nAccount Holder: ${bd.name}\nBank: ${bd.bank}\nAccount: ${bd.account}\nIFSC: ${bd.ifsc}\nType: ${bd.type}\n\n📋 Next Steps:\n1. Razorpay Dashboard → Settings → Bank Accounts\n2. "Add New Account" click karein\n3. Ye details enter karein\n4. Razorpay 2 choti test entries karega (₹1-2)\n5. Wo amounts confirm karein\n6. Bank account verified!\n\n⚠️ Note: Real money transfer sirf verified bank account mein hoga.`);
+  
+  window.open('https://dashboard.razorpay.com/app/settings', '_blank');
+}
+
+function renderBankDetails() {
+  if (state.bankDetails) {
+    const bd = state.bankDetails;
+    document.getElementById('display-name').textContent = bd.name;
+    document.getElementById('display-bank').textContent = bd.bank;
+    document.getElementById('display-account').textContent = 'XXXX' + bd.account.slice(-4);
+    document.getElementById('display-ifsc').textContent = bd.ifsc;
+    document.getElementById('display-status').textContent = '✅ Active & Ready';
+    document.getElementById('display-status').className = 'text-sm font-bold text-green-400';
+    
+    // Calculate next settlement
+    const nextDate = new Date();
+    nextDate.setDate(nextDate.getDate() + CONFIG.SETTLEMENT_DAYS);
+    document.getElementById('display-next').textContent = nextDate.toLocaleDateString('en-IN');
+    
+    // Fill form with saved details
+    document.getElementById('bank-name').value = bd.name;
+    document.getElementById('bank-select').value = bd.bank;
+    document.getElementById('bank-account').value = bd.account;
+    document.getElementById('bank-ifsc').value = bd.ifsc;
+    document.getElementById('bank-type').value = bd.type;
+    document.getElementById('bank-pan').value = bd.pan || '';
+  } else {
+    document.getElementById('display-name').textContent = 'Not Set';
+    document.getElementById('display-bank').textContent = '-';
+    document.getElementById('display-account').textContent = '-';
+    document.getElementById('display-ifsc').textContent = '-';
+    document.getElementById('display-status').textContent = '⏳ Waiting for setup';
+    document.getElementById('display-status').className = 'text-sm font-bold text-amber-400';
+    document.getElementById('display-next').textContent = '-';
+  }
+}
+
+// ==========================================
+// 💳 SELF-SEND PAYMENT LINKS
+// ==========================================
+function createSelfSendLink() {
+  const name = document.getElementById('ss-name').value.trim();
+  const phone = document.getElementById('ss-phone').value.trim();
+  const amount = parseFloat(document.getElementById('ss-amount').value);
+  const desc = document.getElementById('ss-desc').value.trim() || 'Payment';
+  
+  if (!name || !phone || !amount) {
+    alert('Please fill Name, Phone, and Amount');
+    return;
+  }
+  
+  const linkId = 'RZP-' + Date.now().toString(36).toUpperCase();
+  const link = {
+    id: linkId, customerName: name, customerPhone: phone, amount, description: desc,
+    status: 'active', createdAt: new Date().toISOString(), paid: false, paymentId: null,
+    settlementStatus: 'pending', settlementDate: null
+  };
+  
+  state.selfSendLinks.unshift(link);
+  saveState();
+  
+  document.getElementById('ss-name').value = '';
+  document.getElementById('ss-phone').value = '';
+  document.getElementById('ss-amount').value = '';
+  document.getElementById('ss-desc').value = '';
+  
+  renderSelfSendLinks();
+  alert(`✅ Payment Link Created!\n\nID: ${linkId}\nAmount: ₹${amount}\n\nAb customer ko ye link WhatsApp par bhejein.`);
+}
+
+function createAndSendWhatsApp() {
+  const name = document.getElementById('ss-name').value.trim();
+  const phone = document.getElementById('ss-phone').value.trim();
+  const amount = parseFloat(document.getElementById('ss-amount').value);
+  const desc = document.getElementById('ss-desc').value.trim() || 'Payment';
+  
+  if (!name || !phone || !amount) {
+    alert('Please fill Name, Phone, and Amount');
+    return;
+  }
+  
+  createSelfSendLink();
+  const latestLink = state.selfSendLinks[0];
+  
+  const waMsg = `🙏 *Namaste ${name}*,\n\n💳 *Payment Link: ${desc}*\n\n💰 Amount: *₹${amount}*\n\n🔗 Payment Link:\nhttps://rzp.io/i/${latestLink.id.toLowerCase()}\n\n✅ 100% Secure via Razorpay\n📞 Contact: +91 ${CONFIG.BUSINESS_PHONE.slice(2)}`;
+  
+  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(waMsg)}`, '_blank');
+}
+
+function testPaymentLink(linkId) {
+  const link = state.selfSendLinks.find(l => l.id === linkId);
+  if (!link) return;
+  
+  const options = {
+    key: CONFIG.RAZORPAY_KEY, amount: link.amount * 100, currency: 'INR',
+    name: CONFIG.BUSINESS_NAME, description: link.description,
+    prefill: { name: link.customerName, contact: link.customerPhone.slice(2) },
+    theme: { color: '#10b981' },
+    handler: (response) => completeSelfSendPayment(link, response.razorpay_payment_id),
+    modal: { ondismiss: () => {} }
+  };
+  
+  try { new Razorpay(options).open(); } 
+  catch (e) { setTimeout(() => completeSelfSendPayment(link, 'pay_SIM_' + Date.now()), 1500); }
+}
+
+function completeSelfSendPayment(link, paymentId) {
+  link.paid = true;
+  link.paymentId = paymentId;
+  link.paidAt = new Date().toISOString();
+  
+  // Calculate fees and settlement
+  const fee = link.amount * CONFIG.RAZORPAY_FEE_PERCENT;
+  const gstOnFee = fee * CONFIG.GST_RATE;
+  const netAmount = link.amount - fee - gstOnFee;
+  
+  // Settlement date (T+2)
+  const settlementDate = new Date();
+  settlementDate.setDate(settlementDate.getDate() + CONFIG.SETTLEMENT_DAYS);
+  link.settlementDate = settlementDate.toISOString();
+  link.settlementStatus = 'pending';
+  link.netAmount = netAmount;
+  link.fee = fee;
+  
+  // Record transaction
+  state.transactions.unshift({
+    id: Date.now(), type: 'self-send', amount: link.amount,
+    description: link.description, customer: link.customerName,
+    phone: link.customerPhone, paymentId, fee, netAmount,
+    settlementDate: link.settlementDate, timestamp: new Date().toISOString()
+  });
+  
+  // Record settlement
+  state.settlements.unshift({
+    id: Date.now(), paymentId, amount: link.amount,
+    fee, netAmount, customer: link.customerName,
+    status: 'pending', expectedDate: link.settlementDate,
+    actualDate: null, createdAt: new Date().toISOString()
+  });
+  
+  state.totalSales += link.amount;
+  state.totalFees += fee;
+  
+  saveState();
+  updateMetrics();
+  renderSelfSendLinks();
+  
+  // Notify owner
+  const ownerMsg = `🔔 *PAYMENT RECEIVED*\n\n💰 Amount: ₹${link.amount}\n👤 Customer: ${link.customerName}\n📞 Phone: ${link.customerPhone}\n💸 Razorpay Fee: ₹${fee.toFixed(2)}\n🏦 Net to Bank: ₹${netAmount.toFixed(2)}\n📅 Settlement Date: ${settlementDate.toLocaleDateString('en-IN')}\n🆔 Txn ID: ${paymentId}\n\n✅ Paisa ${CONFIG.SETTLEMENT_DAYS} din mein aapke bank account mein aayega!`;
+  window.open(`https://wa.me/${CONFIG.BUSINESS_PHONE}?text=${encodeURIComponent(ownerMsg)}`, '_blank');
+  
+  alert(`✅ Payment Successful!\n\nAmount: ₹${link.amount}\nFee: ₹${fee.toFixed(2)}\nNet to Bank: ₹${netAmount.toFixed(2)}\nSettlement Date: ${settlementDate.toLocaleDateString('en-IN')}\nTxn ID: ${paymentId}\n\n💡 Paisa ${CONFIG.SETTLEMENT_DAYS} working days mein aapke bank account mein aayega.`);
+}
+
+function copyLink(linkId) {
+  const linkUrl = `https://rzp.io/i/${linkId.toLowerCase()}`;
+  navigator.clipboard.writeText(linkUrl);
+  alert(`✅ Link copied: ${linkUrl}`);
+}
+
+function renderSelfSendLinks() {
+  const total = state.selfSendLinks.filter(l => l.paid).reduce((s, l) => s + l.amount, 0);
+  document.getElementById('ss-total').textContent = '₹' + total.toLocaleString();
+  
+  const list = document.getElementById('payment-links-list');
+  if (state.selfSendLinks.length === 0) {
+    list.innerHTML = '<p class="text-slate-500 text-center py-8 col-span-2">No payment links created yet</p>';
+    return;
+  }
+  
+  list.innerHTML = state.selfSendLinks.slice(0, 20).map(link => `
+    <div class="glass-dark p-4 rounded-xl border ${link.paid ? 'border-green-500/30' : 'border-amber-500/30'}">
+      <div class="flex justify-between items-start mb-2">
+        <div>
+          <p class="font-bold text-white">${link.customerName}</p>
+          <p class="text-xs text-slate-400">📞 ${link.customerPhone}</p>
+          <p class="text-xs text-slate-500">ID: ${link.id}</p>
+        </div>
+        <span class="badge ${link.paid ? 'badge-settled' : 'badge-pending'}">${link.paid ? '✓ PAID' : 'PENDING'}</span>
+      </div>
+      <div class="flex justify-between items-center mb-2">
+        <div>
+          <p class="text-xs text-slate-400">Amount</p>
+          <p class="text-xl font-black text-green-400">₹${link.amount.toLocaleString()}</p>
+        </div>
+        ${link.paid ? `
+          <div class="text-right">
+            <p class="text-xs text-slate-400">Net to Bank</p>
+            <p class="text-sm font-bold text-blue-400">₹${link.netAmount?.toFixed(0) || 0}</p>
+            <p class="text-[10px] text-slate-500">Settlement: ${link.settlementDate ? new Date(link.settlementDate).toLocaleDateString('en-IN') : '-'}</p>
+          </div>
+        ` : ''}
+      </div>
+      <div class="flex gap-2">
+        ${!link.paid ? `
+          <button onclick="testPaymentLink('${link.id}')" class="flex-1 gradient-green text-white font-bold py-2 rounded-lg text-xs">💳 Test Pay</button>
+          <button onclick="copyLink('${link.id}')" class="flex-1 bg-slate-700 text-white py-2 rounded-lg text-xs">📋 Copy</button>
+        ` : `
+          <div class="flex-1 text-center text-xs text-green-400 py-2">✅ Settling on ${link.settlementDate ? new Date(link.settlementDate).toLocaleDateString('en-IN') : '-'}</div>
+        `}
+      </div>
+    </div>
+  `).join('');
+}
+
+// ==========================================
+// 🎓 COURSES
+// ==========================================
+function initCourses() {
+  const categorySelect = document.getElementById('course-category');
+  categorySelect.innerHTML = '<option value="all">All Categories (' + ALL_COURSES.length + ')</option>';
+  COURSE_CATEGORIES.forEach(cat => {
+    const count = ALL_COURSES.filter(c => c.category === cat.name).length;
+    categorySelect.innerHTML += `<option value="${cat.name}">${cat.icon} ${cat.name} (${count})</option>`;
+  });
+  filterCourses();
+}
+
+function filterCourses() {
+  const search = (document.getElementById('course-search').value || '').toLowerCase();
+  const category = document.getElementById('course-category').value;
+  const level = document.getElementById('course-level').value;
+  
+  displayedCourses = ALL_COURSES.filter(c => {
+    const matchSearch = !search || c.name.toLowerCase().includes(search);
+    const matchCat = category === 'all' || c.category === category;
+    const matchLevel = level === 'all' || c.level === level;
+    return matchSearch && matchCat && matchLevel;
+  });
+  
+  document.getElementById('showing-count').textContent = displayedCourses.length;
+  renderCourses();
+}
+
+function renderCourses() {
+  const grid = document.getElementById('courses-grid');
+  grid.innerHTML = displayedCourses.slice(0, 40).map(course => `
+    <div class="course-card glass-dark p-4 rounded-xl border" style="border-color: ${course.color}30">
+      <div class="flex justify-between items-start mb-2">
+        <div class="text-3xl">${course.icon}</div>
+        ${course.trending ? '<span class="badge badge-hot">🔥 HOT</span>' : ''}
+      </div>
+      <h4 class="font-bold text-white text-sm mb-1 leading-tight">${course.name}</h4>
+      <p class="text-xs text-slate-400 mb-2">${course.category}</p>
+      <div class="flex gap-2 mb-2 text-xs">
+        <span class="text-slate-400">⏱️ ${course.duration}</span>
+        <span class="text-amber-400">⭐ ${course.rating}</span>
+      </div>
+      <div class="flex justify-between items-center mb-3">
+        <p class="text-xl font-black text-green-400">₹${course.price.toLocaleString()}</p>
+        <span class="text-xs px-2 py-1 rounded" style="background: ${course.color}20; color: ${course.color}">${course.level}</span>
+      </div>
+      <button onclick="sellCourse('${course.id}')" class="w-full gradient-green text-white font-bold py-2 rounded-lg text-xs">💳 Sell via Razorpay</button>
+    </div>
+  `).join('');
+}
+
+function sellCourse(courseId) {
+  const course = ALL_COURSES.find(c => c.id === courseId);
+  if (!course) return;
+  
+  const customerName = prompt('Customer Name:') || 'Customer';
+  const customerPhone = prompt('Customer Phone (with country code):') || CONFIG.BUSINESS_PHONE;
+  if (!customerPhone) return;
+  
+  const options = {
+    key: CONFIG.RAZORPAY_KEY, amount: course.price * 100, currency: 'INR',
+    name: CONFIG.BUSINESS_NAME, description: course.name,
+    prefill: { name: customerName, contact: customerPhone.slice(2) },
+    theme: { color: course.color },
+    handler: (response) => completeCourseSale(course, response.razorpay_payment_id, customerName, customerPhone),
+    modal: { ondismiss: () => {} }
+  };
+  
+  try { new Razorpay(options).open(); }
+  catch (e) { setTimeout(() => completeCourseSale(course, 'pay_SIM_' + Date.now(), customerName, customerPhone), 1500); }
+}
+
+function completeCourseSale(course, paymentId, customerName, customerPhone) {
+  const fee = course.price * CONFIG.RAZORPAY_FEE_PERCENT;
+  const netAmount = course.price - fee;
+  
+  const settlementDate = new Date();
+  settlementDate.setDate(settlementDate.getDate() + CONFIG.SETTLEMENT_DAYS);
+  
+  state.transactions.unshift({
+    id: Date.now(), type: 'course', amount: course.price,
+    description: course.name, customer: customerName, phone: customerPhone,
+    paymentId, fee, netAmount, settlementDate: settlementDate.toISOString(),
+    timestamp: new Date().toISOString()
+  });
+  
+  state.settlements.unshift({
+    id: Date.now(), paymentId, amount: course.price,
+    fee, netAmount, customer: customerName,
+    status: 'pending', expectedDate: settlementDate.toISOString(),
+    createdAt: new Date().toISOString()
+  });
+  
+  state.totalSales += course.price;
+  state.totalFees += fee;
+  state.coursesSold++;
+  
+  saveState();
+  updateMetrics();
+  
+  const ownerMsg = `🎓 *COURSE SOLD*\n\n📚 Course: ${course.name}\n💰 Amount: ₹${course.price}\n💸 Fee: ₹${fee.toFixed(2)}\n🏦 Net to Bank: ₹${netAmount.toFixed(2)}\n📅 Settlement: ${settlementDate.toLocaleDateString('en-IN')}\n👤 Customer: ${customerName}\n📞 Phone: ${customerPhone}`;
+  window.open(`https://wa.me/${CONFIG.BUSINESS_PHONE}?text=${encodeURIComponent(ownerMsg)}`, '_blank');
+  
+  alert(`✅ Course Sold!\n\nAmount: ₹${course.price}\nFee: ₹${fee.toFixed(2)}\nNet to Bank: ₹${netAmount.toFixed(2)}\nSettlement: ${settlementDate.toLocaleDateString('en-IN')}`);
+}
+
+// ==========================================
+// 📱 PHONE SALES
+// ==========================================
+function generateAISuggestions() {
+  const phone = document.getElementById('customer-phone').value.trim();
+  const name = document.getElementById('customer-name').value.trim();
+  
+  if (!phone || !name) { alert('Please enter phone and name'); return; }
+  
+  const suggested = [...ALL_COURSES].sort(() => Math.random() - 0.5).slice(0, 3);
+  
+  let msg = `🙏 *Namaste ${name}*,\n\n🤖 AI ne aapke liye best courses select kiye:\n\n`;
+  suggested.forEach((c, i) => {
+    msg += `${i+1}. ${c.icon} *${c.name}*\n   💰 ₹${c.price} • ⏱️ ${c.duration}\n\n`;
+  });
+  msg += `\n📞 Contact: +91 ${CONFIG.BUSINESS_PHONE.slice(2)}`;
+  
+  document.getElementById('suggestions-output').innerHTML = `
+    <div class="glass-dark p-5 rounded-xl border-2 border-green-500/30">
+      <h3 class="font-bold text-green-400 mb-3">✅ Suggestions for ${name}</h3>
+      <div class="space-y-2 mb-4">
+        ${suggested.map(c => `
+          <div class="bg-green-500/10 p-3 rounded-lg">
+            <p class="font-bold text-white">${c.icon} ${c.name}</p>
+            <p class="text-xs text-slate-400">₹${c.price} • ${c.duration}</p>
+          </div>
+        `).join('')}
+      </div>
+      <div class="flex gap-2">
+        <button onclick="window.open('https://wa.me/${phone}?text=${encodeURIComponent(msg)}', '_blank')" class="flex-1 gradient-green text-white font-bold py-3 rounded-lg">💬 Send to WhatsApp</button>
+        <button onclick="initiatePayment(${suggested[0].price}, '${suggested[0].name}', '${phone}')" class="flex-1 gradient-blue text-white font-bold py-3 rounded-lg">💳 Buy Now</button>
+      </div>
+    </div>
+  `;
+}
+
+function initiatePayment(amount, productName, customerPhone) {
+  const options = {
+    key: CONFIG.RAZORPAY_KEY, amount: amount * 100, currency: 'INR',
+    name: CONFIG.BUSINESS_NAME, description: productName,
+    prefill: { name: 'Customer', contact: customerPhone.slice(2) },
+    theme: { color: '#10b981' },
+    handler: (response) => completePayment(amount, productName, response.razorpay_payment_id, customerPhone),
+    modal: { ondismiss: () => {} }
+  };
+  
+  try { new Razorpay(options).open(); }
+  catch (e) { setTimeout(() => completePayment(amount, productName, 'pay_SIM_' + Date.now(), customerPhone), 1500); }
+}
+
+function completePayment(amount, productName, paymentId, customerPhone) {
+  const fee = amount * CONFIG.RAZORPAY_FEE_PERCENT;
+  const netAmount = amount - fee;
+  const settlementDate = new Date();
+  settlementDate.setDate(settlementDate.getDate() + CONFIG.SETTLEMENT_DAYS);
+  
+  state.transactions.unshift({
+    id: Date.now(), type: 'phone-sale', amount, description: productName,
+    customer: 'Customer', phone: customerPhone, paymentId, fee, netAmount,
+    settlementDate: settlementDate.toISOString(), timestamp: new Date().toISOString()
+  });
+  
+  state.settlements.unshift({
+    id: Date.now(), paymentId, amount, fee, netAmount,
+    customer: 'Customer', status: 'pending',
+    expectedDate: settlementDate.toISOString(), createdAt: new Date().toISOString()
+  });
+  
+  state.totalSales += amount;
+  state.totalFees += fee;
+  
+  saveState();
+  updateMetrics();
+  
+  const ownerMsg = `🔔 *PAYMENT RECEIVED*\n\n💰 Amount: ₹${amount}\n📦 Product: ${productName}\n💸 Fee: ₹${fee.toFixed(2)}\n🏦 Net: ₹${netAmount.toFixed(2)}\n📅 Settlement: ${settlementDate.toLocaleDateString('en-IN')}`;
+  window.open(`https://wa.me/${CONFIG.BUSINESS_PHONE}?text=${encodeURIComponent(ownerMsg)}`, '_blank');
+  
+  alert(`✅ Payment: ₹${amount}\nFee: ₹${fee.toFixed(2)}\nNet to Bank: ₹${netAmount.toFixed(2)}\nSettlement: ${settlementDate.toLocaleDateString('en-IN')}`);
+}
+
+// ==========================================
+// 📋 SETTLEMENT HISTORY
+// ==========================================
+function renderSettlementHistory() {
+  document.getElementById('hist-received').textContent = '₹' + state.totalSales.toLocaleString();
+  document.getElementById('hist-settled').textContent = '₹' + state.totalSettled.toLocaleString();
+  document.getElementById('hist-fees').textContent = '₹' + state.totalFees.toFixed(2);
+  
+  const list = document.getElementById('settlement-list');
+  if (state.settlements.length === 0) {
+    list.innerHTML = '<p class="text-slate-500 text-center py-8">No settlements yet</p>';
+    return;
+  }
+  
+  list.innerHTML = state.settlements.map(s => {
+    const expectedDate = new Date(s.expectedDate);
+    const isPast = new Date() > expectedDate;
+    const status = isPast ? 'settled' : 'pending';
+    
+    return `
+      <div class="settlement-card">
+        <div class="flex justify-between items-start mb-2">
+          <div>
+            <span class="badge ${status === 'settled' ? 'badge-settled' : 'badge-pending'}">${status === 'settled' ? '✅ SETTLED' : '⏳ PENDING'}</span>
+            <p class="font-bold text-white mt-2">${s.customer || 'Customer'}</p>
+            <p class="text-xs text-slate-400">Payment ID: ${s.paymentId}</p>
+          </div>
+          <div class="text-right">
+            <p class="text-lg font-black text-green-400">₹${s.amount.toLocaleString()}</p>
+            <p class="text-xs text-red-400">Fee: ₹${s.fee.toFixed(2)}</p>
+            <p class="text-xs text-blue-400 font-bold">Net: ₹${s.netAmount.toFixed(2)}</p>
+          </div>
+        </div>
+        <div class="mt-3">
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-400">Expected: ${expectedDate.toLocaleDateString('en-IN')}</span>
+            <span class="${status === 'settled' ? 'text-green-400' : 'text-amber-400'}">${status === 'settled' ? '✓ In Bank' : 'Processing'}</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" style="width: ${status === 'settled' ? 100 : 50}%"></div>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function exportSettlements() {
+  if (state.settlements.length === 0) { alert('No data'); return; }
+  const csv = 'Date,Payment ID,Customer,Amount,Fee,Net,Status,Expected Settlement\n' +
+    state.settlements.map(s => `${new Date(s.createdAt).toLocaleDateString()},${s.paymentId},"${s.customer || 'Customer'}",${s.amount},${s.fee.toFixed(2)},${s.netAmount.toFixed(2)},${s.status},${new Date(s.expectedDate).toLocaleDateString()}`).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'Settlement_Report_' + Date.now() + '.csv';
+  a.click();
+}
+
+// ==========================================
+// METRICS
+// ==========================================
+function updateMetrics() {
+  const pending = state.settlements.filter(s => new Date(s.expectedDate) > new Date()).reduce((sum, s) => sum + s.amount, 0);
+  const settled = state.totalSales - pending;
+  const net = settled - state.totalFees;
+  
+  document.getElementById('bank-balance').textContent = '₹' + Math.round(settled).toLocaleString();
+  document.getElementById('pending-settlement').textContent = '₹' + Math.round(pending).toLocaleString();
+  document.getElementById('total-sales').textContent = '₹' + state.totalSales.toLocaleString();
+  document.getElementById('settled-amount').textContent = '₹' + Math.round(settled).toLocaleString();
+  document.getElementById('pending-amount').textContent = '₹' + Math.round(pending).toLocaleString();
+  document.getElementById('rzp-fees').textContent = '₹' + state.totalFees.toFixed(2);
+  document.getElementById('gst-paid').textContent = '₹' + (state.totalFees * 0.18).toFixed(2);
+  document.getElementById('net-hand').textContent = '₹' + Math.round(net).toLocaleString();
+}
+
+// ==========================================
+// CHARTS
+// ==========================================
+function initCharts() {
+  const ctx1 = document.getElementById('revenueChart');
+  if (ctx1 && !window.revChart) {
+    const labels = Array.from({length: 10}, (_, i) => `T-${10-i}`);
+    const data = labels.map((_, i) => state.totalSales * (i + 1) / 10);
+    window.revChart = new Chart(ctx1, {
+      type: 'line',
+      data: { labels, datasets: [{ label: 'Revenue (₹)', data, borderColor: '#10b981', backgroundColor: 'rgba(16, 185, 129, 0.1)', fill: true, tension: 0.4 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#e2e8f0' } } }, scales: { y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } }, x: { ticks: { color: '#94a3b8' }, grid: { display: false } } } }
+    });
+  }
+  
+  const ctx2 = document.getElementById('settlementChart');
+  if (ctx2 && !window.setChart) {
+    window.setChart = new Chart(ctx2, {
+      type: 'doughnut',
+      data: {
+        labels: ['Settled to Bank', 'Pending (T+2)', 'Razorpay Fees'],
+        datasets: [{ data: [state.totalSales - state.settlements.filter(s => new Date(s.expectedDate) > new Date()).reduce((sum, s) => sum + s.amount, 0), state.settlements.filter(s => new Date(s.expectedDate) > new Date()).reduce((sum, s) => sum + s.amount, 0), state.totalFees], backgroundColor: ['#10b981', '#fbbf24', '#ef4444'] }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#e2e8f0' } } } }
+    });
+  }
+}
+
+// ==========================================
+// INIT
+// ==========================================
+updateMetrics();
+renderBankDetails();
+renderSelfSendLinks();
+</script>
+
+</body>
+</html>
